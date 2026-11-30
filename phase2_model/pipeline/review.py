@@ -2,7 +2,8 @@
 
   1. split      split_block.split_entry          block entry -> task lines with hours
   2. expand     expand_shorthand.expand_line     unambiguous shorthand expanded, ambiguous shorthand reported
-  3. classify   classifier.joblib + two rules    flags per line; the entry gets the worst line's flag
+  3. classify   classifier.joblib + rules        flags per line (rule_flags.py adds JUNK for travel / expenses and
+                                                 CLERICAL for filing / scheduling); each task keeps its own flags
   4. rewrite    rewriter/ (flan-t5) or rules     placeholders where information is missing
   5. assemble   assemble.py                      one block entry (default) or separate entries
   6. re-check   open placeholders + candidates   what the timekeeper still has to fill in
@@ -24,14 +25,17 @@ import joblib
 
 from assemble import assemble_block, assemble_separate
 from expand_shorthand import DEFAULT_BANK, expand_line, load_bank
+from rule_flags import rule_flags
 from split_block import split_entry
 
-# Flags the classifier learns; the other two are exact rules.
-MODEL_FLAGS = ["MISSING_PARTICIPANT", "MISSING_SUBJECT", "VAGUE", "JUNK"]
+# Flags the classifier learns (training/label_rules.md). JUNK and CLERICAL are also added by rule_flags.py;
+# AMBIGUOUS_SHORTHAND and FORMATTING are exact rules only.
+MODEL_FLAGS = ["MISSING_PARTICIPANT", "MISSING_SUBJECT", "VAGUE", "CLERICAL", "JUNK"]
 RULE_FLAGS = ["AMBIGUOUS_SHORTHAND", "FORMATTING"]
-# Worst first. The entry gets the first flag in this list that any of its lines has.
-# Placeholder order until the label set and severities are decided.
-SEVERITY = ["JUNK", "MISSING_PARTICIPANT", "MISSING_SUBJECT", "VAGUE", "AMBIGUOUS_SHORTHAND", "FORMATTING"]
+# Worst first: the order a line's flags are listed in.
+SEVERITY = ["JUNK", "MISSING_PARTICIPANT", "MISSING_SUBJECT", "VAGUE", "CLERICAL", "AMBIGUOUS_SHORTHAND", "FORMATTING"]
+# Flags the rewriter can't fix by rewording: JUNK lines are asked about (keep on the bill?), CLERICAL is admin work.
+NO_REWRITE = {"JUNK", "CLERICAL"}
 PLACEHOLDER_RX = re.compile(r"\[(PARTICIPANT|SUBJECT|DOCUMENT)\]")
 FLAG_FOR = {"PARTICIPANT": "MISSING_PARTICIPANT", "SUBJECT": "MISSING_SUBJECT", "DOCUMENT": "VAGUE"}
 
@@ -128,6 +132,18 @@ def allowed_words(rules, raw=None):
     return words
 
 
+def keeps_names_and_numbers(inp, out):
+    """A rewrite must not drop a name or a number. Names are initials with a surname ("J. Smith", "C. DIKTABAN")
+    and, unless the line is ALL CAPS, capitalised words after the first. Compared without case."""
+    have = {w.lower() for w in WORD.findall(out)}
+    if set(re.findall(r"\d+", inp)) - set(re.findall(r"\d+", out)):
+        return False
+    names = set(re.findall(r"\b[A-Z]\.\s?([A-Z][A-Za-z'’-]+)", inp))
+    if not is_caps(inp):
+        names |= {w for w in WORD.findall(inp)[1:] if w[:1].isupper() and len(w) > 1}
+    return all(n.lower() in have for n in names)
+
+
 def safe_rewrite(inp, out, allowed=None):
     """Reject rewriter output that invents content. Every word must come from the input (any case), the
     connectors, or a shorthand expansion: a seq2seq model can swap 'testimony' for 'counsel' fluently.
@@ -140,6 +156,8 @@ def safe_rewrite(inp, out, allowed=None):
         if w.lower() not in base and w.lower() not in allowed:
             return False
     if set(re.findall(r"\d+", out)) - set(re.findall(r"\d+", inp)):
+        return False
+    if not keeps_names_and_numbers(inp, out):
         return False
     n_in, n_out = len(inp.split()), len(out.split())
     return n_out <= 2 * n_in + 8 and n_out >= 0.5 * n_in
@@ -195,6 +213,12 @@ class Reviewer:
         clf = joblib.load(os.path.join(model_dir, "classifier.joblib"))
         self.vec, self.clf, self.flags = clf["vectorizer"], clf["model"], clf["flags"]
         self.thresholds = clf.get("thresholds", {f: 0.5 for f in self.flags})
+        # "tfidf_emb_lr" (training/train_line_classifier.py) averages TF-IDF and sentence-embedding models;
+        # older classifiers are TF-IDF only.
+        self.emb_clf = self.embedder = None
+        if clf.get("kind") == "tfidf_emb_lr":
+            from sentence_transformers import SentenceTransformer
+            self.emb_clf, self.embedder = clf["emb_model"], SentenceTransformer(clf["embedder"])
         meta = os.path.join(model_dir, "metadata.json")
         self.meta = json.load(open(meta, encoding="utf-8")) if os.path.exists(meta) else {}
         self.tok = self.seq2seq = None
@@ -210,6 +234,9 @@ class Reviewer:
 
     def classify(self, texts):
         probs = self.clf.predict_proba(self.vec.transform(texts))
+        if self.emb_clf is not None:
+            emb = self.embedder.encode(list(texts), normalize_embeddings=True, batch_size=64, show_progress_bar=False)
+            probs = (probs + self.emb_clf.predict_proba(emb)) / 2
         return [{f: float(p[i]) for i, f in enumerate(self.flags)} for p in probs]
 
     def generate(self, prompts):
@@ -239,6 +266,7 @@ class Reviewer:
         to_rewrite = []
         for ln, p in zip(lines, probs):
             flags = [f for f in self.flags if p[f] >= self.thresholds.get(f, 0.5)]
+            flags += [f for f in rule_flags(ln["text_expanded"]) if f not in flags]
             if ln["ambiguous_shorthand"]:
                 flags.append("AMBIGUOUS_SHORTHAND")
             if is_caps(ln["text"]):
@@ -247,18 +275,19 @@ class Reviewer:
             ln["scores"] = {f: round(v, 3) for f, v in p.items()}
             ln["rewrite_source"] = "unchanged"
             ln["suggestion"] = ln["text_expanded"]
-            if ln["flags"] and "JUNK" not in ln["flags"]:
-                to_rewrite.append(ln)
+            fixable = [f for f in ln["flags"] if f not in NO_REWRITE]
+            if fixable and "JUNK" not in ln["flags"]:
+                to_rewrite.append((ln, fixable))
 
         if to_rewrite and self.seq2seq is not None:
-            outs = self.generate([rewriter_prompt(ln["flags"], ln["text_expanded"]) for ln in to_rewrite])
+            outs = self.generate([rewriter_prompt(fx, ln["text_expanded"]) for ln, fx in to_rewrite])
         else:
             outs = [None] * len(to_rewrite)
-        for ln, out in zip(to_rewrite, outs):
+        for (ln, fx), out in zip(to_rewrite, outs):
             if out is not None and safe_rewrite(ln["text_expanded"], out, allowed_words(self.rules, ln["text"])):
                 ln["suggestion"], ln["rewrite_source"] = out, "model"
             else:
-                ln["suggestion"] = rule_rewrite(ln["text_expanded"], ln["flags"])
+                ln["suggestion"] = rule_rewrite(ln["text_expanded"], fx)
                 ln["rewrite_source"] = "rules" if out is None else "rules (model output rejected)"
             # a flag whose placeholder never appeared is still shown; make sure every placeholder has its flag
             for kind in PLACEHOLDER_RX.findall(ln["suggestion"]):

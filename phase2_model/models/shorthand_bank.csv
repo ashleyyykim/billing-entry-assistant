@@ -19,6 +19,7 @@ w/,\bw/(?!o)\s*,with ,N,N,
 w/o,\bw/o\b,without,N,N,
 b/w,\bb/w\b,between,N,N,
 re:,\bre:,regarding,N,N,
+re,(?<!\bin\s)\bre\b(?![-'’:]),regarding,N,N,"Not ""In re"" (case names) or re-filed, re-review"
 f/u,\bf/u\b,follow up,N,N,
 t/c,\bt/?c\b,telephone conference,N,N,
 tel conf,\btel\.? ?conf\b(?:\.(?=\s+\S))?,telephone conference,N,N,v2: no stray period ('conf. with' -> 'conference with')
@@ -26,7 +27,7 @@ conf,\bconf\b(?:\.(?=\s+\S))?,conference,N,N,v2: no stray period; sentence-final
 mtgs,\bmtgs\b,meetings,N,N,v2: plural kept
 mtg,\bmtg\b,meeting,N,N,
 rvw,\b(rvw|revw)\b,review,N,N,v2: split from rev; unambiguous
-rev,\brev\b,review,N,Y,Could mean revise/revision
+rev,\brev\b,review,N,N,Always review (decided 2026-11-28); revise is written out
 revs,\brevs\b,revisions,N,N,
 drft,\b(drft|dft)\b,draft,N,N,
 prep,\bprep\b,prepare,N,N,

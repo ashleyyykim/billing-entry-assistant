@@ -12,6 +12,7 @@ import argparse
 import json
 import os
 import random
+import re
 import sys
 import time
 from datetime import datetime, timezone
@@ -25,7 +26,44 @@ ROOT = os.path.dirname(HERE)   # phase2_model/
 sys.path.insert(0, os.path.join(ROOT, "pipeline"))
 from expand_shorthand import load_bank  # noqa: E402
 from review import SEVERITY, allowed_words, rewriter_prompt, safe_rewrite, tidy  # noqa: E402
-from train_classifier import pair_flags, placeholder_target  # noqa: E402
+
+# ---- reading the synthetic pairs from make_pairs.py (moved here from the retired train_classifier.py)
+TYPE_FLAG = {"missing_participant": "MISSING_PARTICIPANT", "missing_subject": "MISSING_SUBJECT",
+             "vague_object": "VAGUE", "junk": "JUNK", "all_caps": "FORMATTING"}
+SUGGESTED = re.compile(r"\[SUGGESTED:[^\]]*\]")
+
+
+def suggested_kind(target):
+    """Which placeholder a context_suggested target replaced, from the words before it."""
+    m = SUGGESTED.search(target)
+    before = target[:m.start()].rstrip().split()[-1:] if m else []
+    if before and before[0].lower() in {"with", "to", "from", "between", "and"}:
+        return "PARTICIPANT"
+    if before and before[0].lower() in {"regarding", "re", "re:", "concerning", "about", "connection"}:
+        return "SUBJECT"
+    return "DOCUMENT"
+
+
+def pair_flags(p):
+    """All flags for a pair, including AMBIGUOUS_SHORTHAND (from the pair's label)."""
+    flags = []
+    if p["type"] in TYPE_FLAG:
+        flags.append(TYPE_FLAG[p["type"]])
+    elif p["type"] == "context_suggested":
+        flags.append({"PARTICIPANT": "MISSING_PARTICIPANT", "SUBJECT": "MISSING_SUBJECT",
+                      "DOCUMENT": "VAGUE"}[suggested_kind(p["target"])])
+    if "AMBIGUOUS_SHORTHAND" in p.get("label", []):
+        flags.append("AMBIGUOUS_SHORTHAND")
+    return flags
+
+
+def placeholder_target(p):
+    """The model never guesses: [SUGGESTED: X] becomes the plain placeholder. Candidates are listed separately."""
+    t = p["target"]
+    if p["type"] == "context_suggested":
+        t = SUGGESTED.sub(f"[{suggested_kind(t)}]", t, count=1)
+    return t
+
 
 
 def examples(path, limit=None, seed=0):

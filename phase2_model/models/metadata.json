@@ -1,17 +1,21 @@
 {
   "classifier": {
-    "trained": "2026-11-10T05:01:58+00:00",
-    "pairs": "data\\outputs\\pairs",
-    "n_train": 24639,
+    "trained": "2026-11-29T22:48:04+00:00",
+    "kind": "tfidf_emb_lr",
+    "embedder": "sentence-transformers/all-MiniLM-L6-v2",
+    "data": "2,000 real task lines labeled with training/label_rules.md (training/sample_lines.py, train_line_classifier.py)",
+    "n_train": 2000,
     "flags": [
-      "MISSING_PARTICIPANT",
-      "MISSING_SUBJECT",
       "VAGUE",
+      "MISSING_SUBJECT",
+      "MISSING_PARTICIPANT",
+      "CLERICAL",
       "JUNK"
     ],
-    "gold": {
-      "precision": 0.505,
-      "recall": 0.527
+    "rules": "pipeline/rule_flags.py (JUNK: travel, expenses; CLERICAL: filing, scheduling)",
+    "gold_single_entries_f1": {
+      "test_half": 0.857,
+      "all": 0.829
     }
   },
   "rewriter": {

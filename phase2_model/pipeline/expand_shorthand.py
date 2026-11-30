@@ -5,7 +5,7 @@ can never be mistaken for a task boundary.
 
 Policy
   * unambiguous shorthand (bank column ambiguous=N) is expanded deterministically
-  * ambiguous shorthand (ambiguous=Y, e.g. "rev" = review/revise, "cl" = client/?) is LEFT IN the text
+  * ambiguous shorthand (ambiguous=Y, e.g. "cl" = client/?) is LEFT IN the text
     and reported per line, so the rewriter model (or the timekeeper) resolves it from context.
     This matches the inputs make_pairs.py builds for training.
 
