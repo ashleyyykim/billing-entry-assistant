@@ -1,14 +1,14 @@
 {
-  "exact": 0.762,
-  "safe": 0.99,
+  "exact": 0.823,
+  "safe": 0.873,
   "by_type": {
     "all_caps": {
-      "exact": 0.434,
-      "safe": 0.961
+      "exact": 0.329,
+      "safe": 0.434
     },
     "ambiguous_shorthand": {
-      "exact": 0.556,
-      "safe": 1.0
+      "exact": 0.8,
+      "safe": 0.2
     },
     "context_suggested": {
       "exact": 0.833,
@@ -19,12 +19,12 @@
       "safe": 1.0
     },
     "missing_participant": {
-      "exact": 0.878,
+      "exact": 0.902,
       "safe": 0.98
     },
     "missing_subject": {
-      "exact": 0.577,
-      "safe": 1.0
+      "exact": 0.886,
+      "safe": 0.974
     },
     "vague_object": {
       "exact": 1.0,

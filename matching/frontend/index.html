@@ -2118,6 +2118,17 @@ body.ws-split .row { cursor: default; }
 .gapw .gap-x { color: rgba(118, 86, 8, .72); }
 .lchip:hover .lc-x, .lchip:focus-within .lc-x, .ecard .fslot:hover .fs-x, .fs-x:focus-visible { color: var(--tenth-dusk); }
 .gapw:hover .gap-x, .gap-x:focus-visible { color: var(--tenth-gold-text); }
+/* the blank and its x share one gold box, like a filled chip: the x sits inside it, not in a grey button of its own; the words keep a dotted underline, the x doesn't */
+.row .gapw { display: inline-block; background: var(--tenth-gold-tint); border-radius: 4px; padding: 0 2px 0 6px; }
+.row .gapw button.gap, .row .gapw button.gap:hover { background: none; border: 0; border-radius: 0; padding: 0; filter: none; text-decoration-line: underline; text-decoration-style: dotted; text-decoration-color: var(--tenth-gold-text); text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+.row .gapw .gap-x { background: none; border: 0; -webkit-appearance: none; appearance: none; margin-left: 2px; }
+.row .gapw .gap-x:hover, .row .gapw .gap-x:focus-visible { background: rgba(118, 86, 8, .14); outline: none; }
+.row .c-narr:has(button.gap):hover .gapw { background: #F0DFB2; box-shadow: 0 0 0 1.5px var(--tenth-gold-text); }
+.row .c-narr:has(button.gap):hover .gapw button.gap { background: none; box-shadow: none; }
+.row.expanded .gapw { background: none; }
+.row.expanded .gapw button.gap { text-decoration-color: var(--tenth-slate); }
+.row:has(.ws-chipbtn[data-field="gap"]:is(:hover, :focus-visible)) .c-narr .gapw, .row:has(.ws-more-chk:is(:hover, :focus-visible)) .c-narr .gapw { outline: 2px solid var(--tenth-dusk); outline-offset: 2px; border-radius: 5px; }
+.row:has(.ws-chipbtn[data-field="gap"]:is(:hover, :focus-visible)) .c-narr .gapw button.gap, .row:has(.ws-more-chk:is(:hover, :focus-visible)) .c-narr .gapw button.gap { outline: 0; }
 .ws-keys .k-more { display: inline-flex; align-items: center; gap: 6px; font: inherit; color: var(--color-text-muted); background: none; border: 0; padding: 2px 4px; margin: -2px -4px; border-radius: 6px; cursor: pointer; }
 .ws-keys .k-more:hover, .ws-keys .k-more:focus-visible { color: var(--tenth-ink); background: var(--tenth-surface-alt); outline: none; }
 .ws-keys .k-hide { text-decoration: underline; text-underline-offset: 3px; }
@@ -2318,7 +2329,7 @@ dialog.wide .dlg > .btns { position: sticky; bottom: 0; z-index: 2; margin: 0 -2
       <span class="ws-cnt" id="wsCnt" hidden><span class="ws-cntn" id="wsCntN"></span><span class="ws-saved" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#6E8F78" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3.2L13 4.8"/></svg>Saved</span></span>
       <div class="ws-chipwrap" id="wsChipWrap" hidden><button class="ws-chip" id="wsChip" type="button" aria-expanded="false" aria-controls="wsFiles"></button><div class="ws-files" id="wsFiles" role="dialog" aria-label="Your files" hidden></div></div>
       <button class="btn quiet small ws-hbtn" id="skipBtn" type="button" hidden><span id="skipLab">View list</span></button>
-      <button class="btn quiet small ws-hbtn" id="undoBtn" type="button" hidden title="Undo (U)"><span id="undoLab">Undo</span><span id="undoKey" hidden>U</span></button>
+      <button class="btn quiet small ws-hbtn" id="undoBtn" type="button" hidden><span id="undoLab">Undo</span><span id="undoKey" hidden>U</span></button>
     </div>
   </header>
   <div class="progress" id="progress" role="progressbar" aria-label="Entries done" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><span id="progressFill"></span></div>
@@ -2340,17 +2351,20 @@ dialog.wide .dlg > .btns { position: sticky; bottom: 0; z-index: 2; margin: 0 -2
 <script>
 "use strict";
 const $ = (s, r = document) => r.querySelector(s);
+const SHOW_TOOLTIPS = false;   // true: the browser's hover tooltips come back. Off, a button that shows no words keeps its title as its name for screen readers
 function el(tag, props = {}, ...kids) {
   const n = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
     if (v === false || v == null) continue;
     if (k === "class") n.className = v;
+    else if (k === "title" && !SHOW_TOOLTIPS) continue;
     else if (k === "text") n.textContent = v;
     else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
     else if (v === true) n.setAttribute(k, "");
     else n.setAttribute(k, v);
   }
   for (const kid of kids.flat(Infinity)) if (kid != null && kid !== false) n.append(kid);
+  if (props.title && !SHOW_TOOLTIPS && !props["aria-label"] && !n.textContent.trim()) n.setAttribute("aria-label", props.title);
   return n;
 }
 const TK = {}, MATTERS = {};
@@ -3743,6 +3757,7 @@ function bulkBox(g, curKey, cap) {
 }
 function lightBulk(g, on) { g.qs.forEach(q => { const r = document.getElementById("row-" + q.eid); if (r) r.classList.toggle("bulk-hl", on); }); }
 function bulkAccept(g, how = "yes") {   // how "no": the other answer for all of them (Keep as written, for times off the firm's step)
+  const snap = S.shown !== "ask" && $("#stage [data-num]") && !matchMedia("(prefers-reduced-motion: reduce)").matches ? headSnap() : null;   // from the list: the counts run down to where the answers leave them
   const before = new Set(pending().map(q => q.key)), cand = S.cand;
   S.hist.push(snapshot()); S.released = null; S.cand = 0; bulk = true;
   try { g.qs.forEach(q => { const e = byId(q.eid); if (e && qsOf(e).some(x => x.key === q.key)) describe(q)[how](); }); } finally { bulk = false; S.cand = cand; }
@@ -3750,6 +3765,7 @@ function bulkAccept(g, how = "yes") {   // how "no": the other answer for all of
   const msg = (how === "no" && g.alt ? g.alt.done : g.done) || `Accepted ${plural(g.qs.length, "suggestion", "suggestions")}: ${g.label}. Undo takes them back.`;
   S.notice = msg;
   S.curKey = null; S.cand = 0; S.lastKey = null; render();
+  if (snap && S.shown !== "ask") morphHead(snap, COUNT_MS);
   if (view() === "ask") toast(msg);
   later.splice(0).forEach(f => f());
 }
@@ -3987,7 +4003,7 @@ function render() {
   flat().forEach(x => { if (!x.asked && qsOf(x, true).length) x.asked = true; });   // the entries that had something to ask: the walk is made of them
   renderBar(v, cur);
   document.querySelector(".bar").classList.toggle("tk-busy", v !== "empty" && reading() && S.arrived);   // the first read has the big mark by its heading; later reads turn the header's
-  const rp = $("#readPill"); rp.hidden = v === "empty" || !reading(); if (!rp.hidden) rp.title = readingLine();
+  const rp = $("#readPill"); rp.hidden = v === "empty" || !reading(); if (!rp.hidden && SHOW_TOOLTIPS) rp.title = readingLine();
   let snap = null;
   if (v !== S.shown) { if (S.shown === "ask" && v === "done" && $("#wkHeadRev, #stage [data-num]") && !matchMedia("(prefers-reduced-motion: reduce)").matches) snap = headSnap();   // back from the questions: the list's numbers count down to where the answers left them
     if (S.shown === "empty") { S.samplesOpen = false; S.pick = []; } S.shown = v; S.behind = false; S.noteKey = S.qSig = S.srcShown = null; stage.className = "top"; if (v === "ask") buildAsk(); else closeCard(); if (v === "empty") buildEmpty(); }
@@ -4259,7 +4275,7 @@ function skelRows(s) {   // a file still being read: its name, and grey rows whe
 }
 function tickWait() {   // the reading line and the header pill say which file; the playful line moves on
   const eta = $("#eta"); if (eta) eta.textContent = readingLine();
-  const rp = $("#readPill"); if (rp && !rp.hidden) rp.title = readingLine();
+  const rp = $("#readPill"); if (rp && !rp.hidden && SHOW_TOOLTIPS) rp.title = readingLine();
   funTick();
 }
 const FUN_MS = 6000, FUNST = { line: "", at: 0, fresh: false };   // the line on show, and when it came up
@@ -5016,7 +5032,7 @@ function voiceBar(src, eid) {   // a memo shows as its transcript, with the reco
     if (i !== now) { if (spans[now]) spans[now].classList.remove("now"); if (spans[i]) spans[i].classList.add("now"); now = i; }
   };
   const tick = () => { if (gone()) return; show(); raf = requestAnimationFrame(tick); };
-  const label = playing => { box.classList.toggle("playing", playing); play.setAttribute("aria-label", playing ? "Pause the memo" : "Play the memo"); play.title = playing ? "Pause" : "Play"; };
+  const label = playing => { box.classList.toggle("playing", playing); play.setAttribute("aria-label", playing ? "Pause the memo" : "Play the memo"); if (SHOW_TOOLTIPS) play.title = playing ? "Pause" : "Play"; };
   const cant = () => toast("This browser couldn't play the memo. Open the file to hear it.");
   const go = () => audio.play().catch(err => { if (err && err.name !== "AbortError") cant(); });   // a click that can't play says so, instead of nothing
   const playFrom = t => { audio.currentTime = Math.max(0, t - 0.15); if (audio.paused) go(); show(); };
@@ -5272,7 +5288,7 @@ function noteBox(src, e, mk, qkey) {   // the note beside the question. It opens
   const apply = keep => {
     if (photo) inner.style.width = `${Math.round(z * 1000) / 10}%`; else inner.style.zoom = String(Math.round(z * 100) / 100);
     minus.disabled = z <= lo() + .001; plus.disabled = z >= hi() - .001;
-    if (whole) { const all = z <= fit + .001; whole.textContent = all ? "This entry" : "Whole note"; whole.title = all ? "Zoom in on this entry" : "Show the whole note"; }
+    if (whole) { const all = z <= fit + .001; whole.textContent = all ? "This entry" : "Whole note"; if (SHOW_TOOLTIPS) whole.title = all ? "Zoom in on this entry" : "Show the whole note"; }
     if (!keep) center();
   };
   const zoomAt = (v, cx, cy) => {   // zoom, keeping the point under the fingers where it is
@@ -6001,6 +6017,7 @@ function tkPop(anchor, o) {   // a small pop-up with the timekeeper box, under w
   requestAnimationFrame(() => { const i = pop.querySelector("input"); if (i) i.focus({ preventScroll: true }); });
 }
 const HEAD_MS = SPEED.base;   // the heading, the bars, the filters and the rows all change together, on one clock and one curve
+const COUNT_MS = 800;   // a bulk answer from the list: slow enough to watch the count run down
 function headSnap() {   // the numbers, where things sit, the bars' heights and the Review button, before a person switch
   const num = {}, at = {}; document.querySelectorAll("#stage [data-num]").forEach(n => { num[n.dataset.num] = { t: n.textContent, w: n.getBoundingClientRect().width }; });
   [...document.querySelectorAll("#wkTools .tab[data-k]")].map(t => `#wkTools .tab[data-k="${t.dataset.k}"]`).forEach(q => { const n = $(q); if (n) at[q] = n.getBoundingClientRect().left; });
@@ -6008,8 +6025,8 @@ function headSnap() {   // the numbers, where things sit, the bars' heights and 
   const rv = $("#wkHeadRev"), r = rv && rv.getBoundingClientRect();
   return { num, at, bars, rev: rv ? { node: rv.cloneNode(true), x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height, gap: getComputedStyle(rv).gap } : null };
 }
-function morphHead(o) {   // ...and after: the words stay where they are. Only the numbers count, the bars grow or shrink, and Review fades if there is nothing left
-  const ease = getComputedStyle(document.documentElement).getPropertyValue("--ease").trim() || "ease", D = HEAD_MS, opt = { duration: D, easing: ease };
+function morphHead(o, ms = HEAD_MS) {   // ...and after: the words stay where they are. Only the numbers count, the bars grow or shrink, and Review fades if there is nothing left
+  const ease = getComputedStyle(document.documentElement).getPropertyValue("--ease").trim() || "ease", D = ms, opt = { duration: D, easing: ease };
   document.querySelectorAll("#stage .ws-day[data-k] .ws-dbar > span").forEach(b => {
     const was = o.bars[b.closest(".ws-day").dataset.k], now = b.offsetHeight; if (was == null || was === now) return;
     b.animate([{ height: was + "px" }, { height: now + "px" }], opt);

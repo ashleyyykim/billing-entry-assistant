@@ -41,7 +41,7 @@ phase2_model/
 | `expand_shorthand.py` | 2 | Expands unambiguous shorthand from the shorthand bank; reports ambiguous shorthand ("rev") |
 | `review.py` | 3, 4, 6 | Runs the whole check: `Reviewer("models").review(narrative, hours)` |
 | `assemble.py` | 5 | Puts the task lines back into one entry, or separate entries |
-| `rule_flags.py` | 3 | Exact rules: JUNK for travel and expenses, CLERICAL for filing and scheduling |
+| `rule_flags.py` | 3 | Exact rules: JUNK for travel and expenses, CLERICAL for filing and scheduling, VAGUE for generic material alone ("Review documents") |
 
 ### `models/`
 

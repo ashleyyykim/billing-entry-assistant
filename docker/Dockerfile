@@ -36,8 +36,8 @@ COPY matching/data ./data
 COPY matching/frontend ./frontend
 COPY matching/app.py .
 
-# Stage 2: narrative check. The run-time code, then the trained models
-# (phase2_model/training/train_classifier.py; without models/rewriter/ rewrites come from rules).
+# Stage 2: narrative check. The run-time code, then the trained models: classifier.joblib is in git;
+# models/rewriter/ (flan-t5-small) is not, so put it there before building or rewrites come from rules.
 COPY phase2_model/pipeline ./phase2
 COPY phase2_model/models ./phase2/models
 

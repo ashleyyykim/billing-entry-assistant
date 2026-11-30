@@ -2,6 +2,7 @@
 
   JUNK      travel, and expense lines (cabs, meals, hotels, airfare, phone and internet charges) with no legal work in them
   CLERICAL  scheduling, filing / serving, calendaring, uploading / downloading, with no legal work in them
+  VAGUE     generic material and nothing else ("Review documents", "Review produced documents"), as the rule book lists it
 
 A rule only adds a flag; the classifier still decides VAGUE and MISSING_*. Checked against the labeled training lines,
 not against gold.
@@ -28,6 +29,10 @@ SCHEDULE = re.compile(r"^(?:schedul\w*|reschedul\w*|e-?fil\w*|(?:redact|format)\
                       r"|\bupdat\w*\s+(?:the\s+)?(?:case\s+|attorney\s+)?calendars?\b|\bto\s+(?:re)?schedule\b"
                       r"|\b(?:re)?scheduling\s+(?:a\s+|the\s+)?(?:call|meeting|conference)\b", re.I)
 
+GENERIC = re.compile(r"^(?:review(?:ed|ing)?|analy[sz]e[ds]?|analy[sz]ing|read|attention to|work on)\s+"
+                     r"(?:the\s+|various\s+|additional\s+|produced\s+|background\s+|related\s+|relevant\s+)*"
+                     r"(?:documents|materials|articles|press)\s*\.?$|^document review\s*\.?$", re.I)
+
 
 def rule_flags(text):
     """-> list of flags these rules add for one (expanded) task line."""
@@ -37,4 +42,6 @@ def rule_flags(text):
         out.append("JUNK")
     if SCHEDULE.search(t) and not re.search(r"\b(?:draft\w*|revis\w*|analy\w*|research\w*|negotiat\w*|advis\w*|finaliz\w*)\b", t, re.I):
         out.append("CLERICAL")
+    if GENERIC.match(t):
+        out.append("VAGUE")
     return out

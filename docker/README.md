@@ -32,7 +32,7 @@ Set `TENTH_PASSWORD` to put a sign-in prompt in front of the page and the API. L
 The image copies the trained models, so they must exist first:
 
 - **Matching:** `matching/results/` (from the matching notebooks; already in git).
-- **Narrative check:** `phase2_model/models/`. Run `phase2_model/training/train_classifier.py` (seconds). `train_rewriter.py` is optional (about 45 minutes on CPU); without it, rewrites come from rules. See `phase2_model/README.md`.
+- **Narrative check:** `phase2_model/models/`. `classifier.joblib` is in git. The rewriter (`models/rewriter/`, flan-t5-small, about 300 MB) is not: copy in the trained folder from the phase 2 owner, or train it with `phase2_model/training/train_rewriter.py` (about 45 minutes on CPU, needs `phase2_model/data/`). Without it, rewrites come from rules. `compose.dev.yaml` doesn't mount `phase2_model/`, so a model change needs `--build`. See `phase2_model/README.md`.
 
 `GET /health` shows which narrative-check rewriter loaded: `flan-t5 (fine-tuned)`, `rules`, or `off` with the reason.
 

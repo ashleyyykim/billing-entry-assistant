@@ -186,7 +186,8 @@ def _documents(t):
     if not m or VAGUE_OBJ_RX.fullmatch(m.group("obj").strip()):
         return []
     obj = re.split(r"\s+(?:regarding|re|concerning|for|with|from|to)\s+", m.group("obj"), maxsplit=1)[0]
-    return [obj.strip()] if 1 <= len(obj.split()) <= 8 else []
+    obj = re.sub(r"^and\s+\w+(?:\s+(?:on|to|up))?\s+", "", obj)   # "Review and comment on commitment letter" -> "commitment letter"
+    return [obj.strip()] if 1 <= len(obj.split()) <= 8 and not VAGUE_OBJ_RX.fullmatch(obj.strip()) else []
 
 
 EXTRACT = {"PARTICIPANT": _participants, "SUBJECT": _subjects, "DOCUMENT": _documents}
