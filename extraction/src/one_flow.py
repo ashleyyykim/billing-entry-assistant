@@ -1159,6 +1159,7 @@ def drop_signature(entries, writer):
     and no word in its narrative but the writer's name. A matter number on it goes to the entry before it, if that
     one has none."""
     own = set(re.findall(r"[a-z]+", writer.lower()))
+    own |= {w[0] for w in own}          # "B. Quinn" signed for a timekeeper the firm lists as "Brooke Quinn"
     drop = []
     for n in range(len(entries)):
         row = entries.iloc[n]
@@ -1170,16 +1171,33 @@ def drop_signature(entries, writer):
     return entries.drop(index=drop) if drop else entries
 
 
+def picked_name(tk_id, tk_name, timekeepers):
+    """The name of the timekeeper picked for an upload, or None when none was picked."""
+    if not blank(tk_name):
+        return str(tk_name)
+    if tk_id is None:
+        return None
+    found = timekeepers.loc[timekeepers["tk_id"] == tk_id, "name"]
+    return found.iloc[0] if len(found) else None
+
+
 def read_pair(content, input_type, ref, timekeepers, first, second=None, tk_id=None, tk_name=None, **kw):
     """(entries, first reader's entries, second reader's entries) for one upload, as both_readers gives them, with the
     writer fix: an upload of one person's own note that names no timekeeper gets the one it's signed with
-    (note_writer), and an entry made of the signature alone is dropped (drop_signature)."""
-    writer = None
-    if tk_id is None and blank(tk_name) and "writer" in (first.fixes or ()) and input_type in WRITER_TYPES:
-        writer = note_writer(content, input_type, timekeepers)
+    (note_writer), and an entry made of the signature alone is dropped (drop_signature).
+
+    The signature is dropped when a timekeeper was picked too (Dec 3: picking B. Quinn for Quinn's sticky note left
+    "-B.Quinn" as an entry with no hours). It's matched against both the picked name and the name the note is signed
+    with, so a signature written differently from the firm's list still counts."""
+    writer = signer = None
+    if "writer" in (first.fixes or ()) and input_type in WRITER_TYPES:
+        signed = note_writer(content, input_type, timekeepers)
+        if tk_id is None and blank(tk_name):
+            writer = signed
+        signer = " ".join(filter(None, [signed, picked_name(tk_id, tk_name, timekeepers)])) or None
     entries, ones, twos = both_readers(content, input_type, ref, timekeepers, first, second, tk_id=tk_id,
                                        tk_name=writer or tk_name, **kw)
-    return (drop_signature(entries, writer) if writer and len(entries) else entries), ones, twos
+    return (drop_signature(entries, signer) if signer and len(entries) else entries), ones, twos
 
 
 def both_readers(content, input_type, ref, timekeepers, first, second=None, tk_id=None, tk_name=None, upload_date=None,
