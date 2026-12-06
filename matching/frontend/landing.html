@@ -36,6 +36,18 @@
 @font-face{font-family:'EB Garamond';font-style:italic;font-weight:400 500;font-display:swap;src:url(landing/fonts/eb-garamond-italic.woff2) format('woff2')}
 @font-face{font-family:'Hanken Grotesk';font-style:normal;font-weight:400 700;font-display:swap;src:url(landing/fonts/hanken-grotesk.woff2) format('woff2')}
 @font-face{font-family:'Caveat';font-style:normal;font-weight:500;font-display:swap;src:url(landing/fonts/caveat.woff2) format('woff2')}
+/* The demo video: plays in a pop-up over the page, loaded only when asked for */
+.vid{padding:0;border:0;background:transparent;width:min(1120px,92vw,calc(80vh * 1006 / 630));max-width:none;max-height:none;overflow:visible;color:var(--tenth-paper)}
+.vid::backdrop{background:rgba(44,42,54,.74);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.vid-frame{position:relative;aspect-ratio:1006/630;max-height:80vh;outline:none;margin:0 auto;border-radius:16px;overflow:hidden;background:#2C2A36;box-shadow:0 30px 80px rgba(20,18,30,.5)}
+.vid-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+.vid-x{position:absolute;right:0;top:-56px;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(246,244,242,.14);color:#F6F4F2;cursor:pointer;transition:background-color .2s}
+.vid-x:hover{background:rgba(246,244,242,.26)}
+.vid-x:focus-visible{outline:2px solid #F6F4F2;outline-offset:2px}
+.vid-x svg{width:20px;height:20px}
+@media (prefers-reduced-motion:no-preference){.vid[open]{animation:vid-in .28s cubic-bezier(.2,.7,.2,1)}.vid[open]::backdrop{animation:vid-dim .28s ease-out}}
+@keyframes vid-in{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes vid-dim{from{opacity:0}to{opacity:1}}
 </style>
 <link rel="stylesheet" href="theme.css?v=plaster1">
 <link rel="stylesheet" href="landing/vendor/lenis.css">
@@ -80,6 +92,11 @@ main section[tabindex="-1"]:focus,main section[tabindex="-1"]:focus-visible{outl
 @keyframes sheen{0%{left:-60%;opacity:1}100%{left:120%;opacity:1}}
 .btn-ghost{background:transparent;color:var(--tenth-ink)}
 .btn-ghost:hover{background:rgba(91,86,126,.08)}
+.btn-outline{background:rgba(255,255,255,.18);color:var(--tenth-ink);border-color:var(--tenth-edge,#8E899C)}
+.btn-outline:hover{background:rgba(255,255,255,.5);border-color:var(--tenth-ink)}
+/* the same sheen as the solid button, in a lilac tint so it shows on white */
+@media (prefers-reduced-motion:no-preference){.btn-outline::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,rgba(91,86,126,.16) 50%,transparent 70%);transform:translateX(-120%);pointer-events:none}.btn-outline:hover::after{transform:translateX(120%);transition:transform .7s var(--ease-out)}}
+.close-cta{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
 .btn svg{width:18px;height:18px;transition:transform .3s var(--ease-out)}
 .btn:hover svg.go{transform:translateX(3px)}
 .btn.is-placeholder,.link.is-placeholder{outline:1.5px dashed rgba(91,86,126,.5);outline-offset:3px}
@@ -768,8 +785,10 @@ kbd.ik{font:600 13px/18px var(--font-ui);border-radius:4px;padding:0 6px;border:
     <div class="wrap">
       <div class="close-head"><h2 id="close-title" class="split-me">Bring a week of <em style="font-style:italic;color:var(--tenth-dusk)">messy</em> notes.</h2><span class="aside" aria-hidden="true">we've read worse handwriting</span></div>
       <p class="lede" style="margin-top:-12px">Leave with invoices clients accept, and revenue your firm actually keeps.</p>
-      <a class="btn btn-lg btn-solid" data-link="demo" href="#">Try the demo <svg viewBox="0 0 24 24" aria-hidden="true" class="go"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 12H20M14 18L20 12L14 6"/></svg></a>
-      <a class="link" data-link="video" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M9 9.21316L9 14.7868C9 15.7105 9.93371 16.2944 10.6935 15.8458L15.4137 13.059C16.1954 12.5974 16.1954 11.4026 15.4137 10.941L10.6935 8.15419C9.93371 7.70561 9 8.28947 9 9.21316Z"/></g></svg> Watch the walkthrough</a>
+      <div class="close-cta">
+        <a class="btn btn-lg btn-solid" data-link="demo" href="#">Try the demo <svg viewBox="0 0 24 24" aria-hidden="true" class="go"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 12H20M14 18L20 12L14 6"/></svg></a>
+        <a class="btn btn-lg btn-outline" data-link="video" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M9 9.21316L9 14.7868C9 15.7105 9.93371 16.2944 10.6935 15.8458L15.4137 13.059C16.1954 12.5974 16.1954 11.4026 15.4137 10.941L10.6935 8.15419C9.93371 7.70561 9 8.28947 9 9.21316Z"/></g></svg> Watch the demo</a>
+      </div>
       <div class="team">
         <p class="team-eye">Made by</p>
         <ul class="team-names"><li><img class="tm-ph" src="landing/team/ashley.jpg" alt="" width="40" height="40" loading="lazy" decoding="async">Ashley Kim</li><li><img class="tm-ph" src="landing/team/serina.jpg" alt="" width="40" height="40" loading="lazy" decoding="async">Serina Li</li><li><img class="tm-ph" src="landing/team/jennifer.jpg" alt="" width="40" height="40" loading="lazy" decoding="async">Jennifer Nishimura</li></ul><script>   /* the photos aren't in git: where one is missing, the old person icon shows instead of a broken image */
@@ -802,11 +821,15 @@ document.querySelectorAll('.tm-ph').forEach((img) => {
 <script src="landing/vendor/gsap.min.js"></script>
 <script src="landing/vendor/ScrollTrigger.min.js"></script>
 <script src="landing/vendor/lenis.min.js"></script>
+<dialog class="vid" id="vid" aria-label="Tenth demo video">
+  <button type="button" class="vid-x" aria-label="Close video"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2" d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="vid-frame" id="vid-frame" tabindex="-1" autofocus></div>
+</dialog>
 <script>
 /* Links. Leave a value empty until it exists: the link then shows a dashed outline and does nothing. */
 const LINKS = {
   demo: 'https://demo.trytenth.app/',
-  video: '',
+  video: 'https://youtu.be/RKTkaXedIng',
   report: '',
   github: 'https://github.com/ashleyyykim/billing-entry-assistant'
 };
@@ -821,6 +844,23 @@ const LINKS = {
       a.addEventListener('click', (e) => e.preventDefault());
     }
   });
+
+  /* Watch the demo: the video plays in a pop-up. Without it (an old browser, or a click with Cmd or Ctrl) the link opens YouTube */
+  const vid = document.getElementById('vid'), vidFrame = document.getElementById('vid-frame');
+  const vidId = (LINKS.video.match(/(?:youtu\.be\/|[?&]v=|\/embed\/)([\w-]{11})/) || [])[1];
+  if (vid && vidId && typeof vid.showModal === 'function') {
+    document.querySelectorAll('[data-link="video"]').forEach((a) => a.addEventListener('click', (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      vidFrame.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + vidId + '?autoplay=1&rel=0" title="Tenth demo video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
+      vid.showModal();
+      vidFrame.focus({ preventScroll: true });
+      if (window.__lenis) window.__lenis.stop();
+    }));
+    vid.querySelector('.vid-x').addEventListener('click', () => vid.close());
+    vid.addEventListener('click', (e) => { if (e.target === vid) vid.close(); });   /* a click on the dimmed page */
+    vid.addEventListener('close', () => { vidFrame.innerHTML = ''; if (window.__lenis) window.__lenis.start(); });   /* taking the player out stops the sound */
+  }
 
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const finePointer = window.matchMedia('(pointer: fine)').matches;

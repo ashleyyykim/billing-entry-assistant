@@ -2558,7 +2558,8 @@ function diffWords(a, b) {
 
 function taskFromLine(l) {
   const segs = [];
-  const parts = l.text ? diffWords(l.text, l.suggestion) : [{ op: "same", text: l.suggestion }];
+  const base = l.text_expanded || l.text;   // compare with the shorthand already spelled out ("rev" to "review"), so the card shows "Review documents [+ zoning letter]", not the note's "rev"
+  const parts = base ? diffWords(base, l.suggestion) : [{ op: "same", text: l.suggestion }];
   for (const p of parts) {
     if (p.op === "del") { segs.push(d_(p.text)); continue; }
     const add = (x, attach) => { const w = x.trim(); if (w) segs.push(p.op === "ins" ? i_(w, attach) : Object.assign(s_(w), { a: attach })); };
